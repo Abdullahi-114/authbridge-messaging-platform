@@ -1,0 +1,247 @@
+openapi: 3.0.3
+info:
+  title: AuthBridge Messaging Platform API
+  version: 1.0.0
+  description: API contract for the implemented User Management Service and Message Service.
+servers:
+  - url: http://localhost:8080
+    description: User Management Service
+  - url: http://localhost:9001
+    description: Message Service
+tags:
+  - name: Auth
+  - name: Users
+  - name: Messages
+paths:
+  /auth:
+    get:
+      tags: [Auth]
+      summary: Return authentication flow metadata
+      responses:
+        "200":
+          description: Auth metadata returned
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Issue a local password-based application token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Token issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "401":
+          description: Invalid credentials
+  /auth/login/github:
+    get:
+      tags: [Auth]
+      summary: Redirect to GitHub OAuth login
+      responses:
+        "302":
+          description: Redirect to GitHub OAuth authorization URL
+  /auth/validate/{token}:
+    get:
+      tags: [Auth]
+      summary: Validate an application token
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Token is valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenValidationResponse"
+        "401":
+          description: Token is invalid or expired
+  /users:
+    get:
+      tags: [Users]
+      summary: List users
+      responses:
+        "200":
+          description: Users returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      tags: [Users]
+      summary: Create a user with a role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserCreateRequest"
+      responses:
+        "200":
+          description: User created
+  /roles:
+    get:
+      tags: [Users]
+      summary: List roles
+      responses:
+        "200":
+          description: Roles returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Role"
+  /messages:
+    get:
+      tags: [Messages]
+      summary: List messages for any valid application token
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Messages returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Message"
+        "401":
+          description: Missing or invalid token
+  /messages/producer/{producerId}:
+    get:
+      tags: [Messages]
+      summary: List messages by producer for PRODUCER or ADMIN tokens
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: producerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Messages returned
+        "401":
+          description: Missing role or invalid token
+  /messages/subscriber/{subscriberId}:
+    get:
+      tags: [Messages]
+      summary: List feed messages for SUBSCRIBER or ADMIN tokens
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: subscriberId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Messages returned
+        "401":
+          description: Missing role or invalid token
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: UUID
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          example: subscriber@test.com
+        password:
+          type: string
+          example: password
+    LoginResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        token:
+          type: string
+          format: uuid
+        userId:
+          type: string
+        role:
+          type: string
+          example: SUBSCRIBER
+        issuedAt:
+          type: integer
+          format: int64
+        expiresAt:
+          type: integer
+          format: int64
+    TokenValidationResponse:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        role:
+          type: string
+        userId:
+          type: string
+    UserCreateRequest:
+      type: object
+      required: [name, email, password, role]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+          example: SUBSCRIBER
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        githubLogin:
+          type: string
+    Role:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+        producerId:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: integer
+          format: int64

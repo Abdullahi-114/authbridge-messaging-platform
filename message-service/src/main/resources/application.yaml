@@ -1,0 +1,13 @@
+server:
+  port: ${MESSAGE_SERVICE_PORT:9001}
+
+spring:
+  datasource:
+    driverClassName: com.mysql.cj.jdbc.Driver
+    url: ${MESSAGE_DB_URL:jdbc:mysql://127.0.0.1:3307/message_db?serverTimezone=UTC&useLegacyDatetimeCode=false}
+    username: ${MESSAGE_DB_USERNAME:root}
+    password: ${MESSAGE_DB_PASSWORD:passw}
+
+app:
+  ums:
+    base-url: ${UMS_BASE_URL:http://localhost:8080}
